@@ -77,6 +77,9 @@ func (i *Inbound) Process(ctx context.Context, network net.Network, connection s
 	ctx = session.ContextWithDispatcher(ctx, dispatcher)
 
 	if network == net.Network_TCP {
+		if err := singbridge.SetHandshakeDeadline(ctx, connection); err != nil {
+			return errors.New("failed to set handshake deadline").Base(err)
+		}
 		return singbridge.ReturnError(i.service.NewConnection(ctx, connection, metadata))
 	} else {
 		reader := buf.NewReader(connection)
@@ -102,6 +105,9 @@ func (i *Inbound) Process(ctx context.Context, network net.Network, connection s
 }
 
 func (i *Inbound) NewConnection(ctx context.Context, conn net.Conn, metadata M.Metadata) error {
+	if err := singbridge.ClearHandshakeDeadline(conn); err != nil {
+		return errors.New("failed to clear handshake deadline").Base(err)
+	}
 	inbound := session.InboundFromContext(ctx)
 	inbound.User = &protocol.MemoryUser{
 		Email: i.email,

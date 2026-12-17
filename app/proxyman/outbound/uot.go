@@ -30,6 +30,7 @@ func (h *Handler) getUoTConnection(ctx context.Context, dest net.Destination) (s
 	if err != nil {
 		return nil, errors.New("unable to listen socket").Base(err)
 	}
-	conn := uot.NewServerConn(packetConn, uotVersion)
+	conn := newUoTServerConn(packetConn, uotVersion)
+	conn.start()
 	return h.getStatCouterConnection(conn), nil
 }

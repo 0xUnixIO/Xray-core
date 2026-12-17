@@ -3,6 +3,7 @@ package singbridge
 import (
 	"context"
 	"net"
+	"time"
 
 	"github.com/0xUnixIO/Xray-core/common"
 	"github.com/0xUnixIO/Xray-core/common/buf"
@@ -34,6 +35,20 @@ func timeoutsFrom(ctx context.Context) policy.Timeout {
 		}
 	}
 	return policy.SessionDefault().Timeouts
+}
+
+// SetHandshakeDeadline 给入站握手阶段设读超时，时长取自 policy.handshake。
+// 调用方在握手成功后须用 ClearHandshakeDeadline 清除，之后的空闲由 CopyConn 计时。
+//
+// 没有它，连上来却不发数据的连接会永远卡在第一次读上：此时还没进入 CopyConn，
+// 空闲计时不生效，监听端默认又关闭了 TCP keepalive。
+func SetHandshakeDeadline(ctx context.Context, conn net.Conn) error {
+	return conn.SetReadDeadline(time.Now().Add(timeoutsFrom(ctx).Handshake))
+}
+
+// ClearHandshakeDeadline 清除 SetHandshakeDeadline 设置的读超时。
+func ClearHandshakeDeadline(conn net.Conn) error {
+	return conn.SetReadDeadline(time.Time{})
 }
 
 // CopyConn 在入站 link 和落地连接之间双向转发。
